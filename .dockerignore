@@ -1,0 +1,10 @@
+target/
+.git/
+.env
+Wallet_*/
+wallet/
+.vscode/
+.idea/
+postman/
+database/
+*.md
