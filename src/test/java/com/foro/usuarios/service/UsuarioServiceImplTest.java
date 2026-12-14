@@ -6,6 +6,7 @@ import com.foro.usuarios.dto.UsuarioUpdateRequest;
 import com.foro.usuarios.exception.AccesoDenegadoException;
 import com.foro.usuarios.exception.ConflictoException;
 import com.foro.usuarios.exception.RecursoNoEncontradoException;
+import com.foro.usuarios.exception.SolicitudInvalidaException;
 import com.foro.usuarios.model.Rol;
 import com.foro.usuarios.model.Usuario;
 import com.foro.usuarios.repository.RolRepository;
@@ -89,7 +90,7 @@ class UsuarioServiceImplTest {
 
     @Test
     void usuarioNoPuedeCambiarSuPropioRol() {
-        UsuarioUpdateRequest datos = new UsuarioUpdateRequest("yo@foro.cl", "Yo", null, 1L, null);
+        UsuarioUpdateRequest datos = new UsuarioUpdateRequest("yo@foro.cl", "Yo", null, 1L, null, null);
 
         assertThrows(AccesoDenegadoException.class, () -> usuarioService.updateUsuario(3L, datos, token(3, "USUARIO")));
     }
@@ -99,5 +100,49 @@ class UsuarioServiceImplTest {
         when(usuarioRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNoEncontradoException.class, () -> usuarioService.getUsuarioById(99L, token(1, "ADMIN")));
+    }
+
+    private static Usuario usuario(long id) {
+        Usuario usuario = new Usuario();
+        usuario.setId(id);
+        usuario.setClaveHash("hash-actual");
+        usuario.setRol(rol("USUARIO"));
+        usuario.setActivo(true);
+        return usuario;
+    }
+
+    @Test
+    void cambiarLaPropiaClaveExigeLaClaveActual() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.of(usuario(3)));
+        when(passwordEncoder.matches("Incorrecta1*", "hash-actual")).thenReturn(false);
+        UsuarioUpdateRequest datos = new UsuarioUpdateRequest("yo@foro.cl", "Yo", "Nueva2026*", null, null, "Incorrecta1*");
+
+        assertThrows(SolicitudInvalidaException.class, () -> usuarioService.updateUsuario(3L, datos, token(3, "USUARIO")));
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void conLaClaveActualCorrectaSeCambiaLaClave() {
+        Usuario yo = usuario(3);
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.of(yo));
+        when(passwordEncoder.matches("Actual2026*", "hash-actual")).thenReturn(true);
+        when(passwordEncoder.encode("Nueva2026*")).thenReturn("hash-nuevo");
+        UsuarioUpdateRequest datos = new UsuarioUpdateRequest("yo@foro.cl", "Yo", "Nueva2026*", null, null, "Actual2026*");
+
+        usuarioService.updateUsuario(3L, datos, token(3, "USUARIO"));
+
+        assertEquals("hash-nuevo", yo.getClaveHash());
+    }
+
+    @Test
+    void unAdminCambiaLaClaveDeOtroSinClaveActual() {
+        Usuario otro = usuario(3);
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.of(otro));
+        when(passwordEncoder.encode("Nueva2026*")).thenReturn("hash-nuevo");
+        UsuarioUpdateRequest datos = new UsuarioUpdateRequest("otro@foro.cl", "Otro", "Nueva2026*", null, null, null);
+
+        usuarioService.updateUsuario(3L, datos, token(1, "ADMIN"));
+
+        assertEquals("hash-nuevo", otro.getClaveHash());
     }
 }

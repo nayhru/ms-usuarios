@@ -15,6 +15,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByNombreUsuario(String nombreUsuario);
 
     @EntityGraph(attributePaths = "rol")
+    Optional<Usuario> findByCorreoIgnoreCase(String correo);
+
+    @EntityGraph(attributePaths = "rol")
     List<Usuario> findAllByOrderByIdAsc();
 
     @EntityGraph(attributePaths = "rol")

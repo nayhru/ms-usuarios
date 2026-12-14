@@ -21,7 +21,9 @@ src/main/java/com/foro/usuarios
 
 ## Base de datos
 
-Tablas `ROL` y `USUARIO`, definidas en `database/script_ms_usuarios.sql`. Las claves se guardan cifradas con BCrypt.
+Tablas `ROL`, `USUARIO` y `CODIGO_RECUPERACION`, definidas en `database/script_ms_usuarios.sql`. Las claves se
+guardan cifradas con BCrypt. Sobre una base que ya existía, `database/migracion_sumativa3_ms_usuarios.sql` agrega
+`CODIGO_RECUPERACION` y los 12 usuarios de la comunidad sin borrar datos.
 
 | Usuario de prueba | Clave | Rol |
 |---|---|---|
@@ -29,6 +31,7 @@ Tablas `ROL` y `USUARIO`, definidas en `database/script_ms_usuarios.sql`. Las cl
 | moderador | Moderador2026* | MODERADOR |
 | camila.rojas | Usuario2026* | USUARIO |
 | diego.soto | Usuario2026* | USUARIO |
+| javiera.munoz, matias.gonzalez, sofia.herrera, benjamin.silva, antonia.morales, tomas.reyes, fernanda.castro, vicente.araya, isidora.pizarro, martin.vargas, catalina.nunez, joaquin.espinoza | Usuario2026* | USUARIO |
 
 ## Roles
 
@@ -42,11 +45,13 @@ Tablas `ROL` y `USUARIO`, definidas en `database/script_ms_usuarios.sql`. Las cl
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| POST | `/api/auth/login` | Público | Inicia sesión y entrega el token |
+| POST | `/api/auth/login` | Público | Inicia sesión con nombre de usuario o correo y entrega el token |
+| POST | `/api/auth/recuperar` | Público | Genera un código de 6 dígitos para restablecer la clave (envío de correo simulado: el código viene en la respuesta y vence en 15 minutos) |
+| POST | `/api/auth/restablecer` | Público | Cambia la clave con el código vigente; el código queda usado |
 | POST | `/api/usuarios` | Público | Registra un usuario con rol USUARIO |
 | GET | `/api/usuarios?rol=` | ADMIN | Lista usuarios, con filtro opcional por rol |
 | GET | `/api/usuarios/{id}` | Dueño o ADMIN | Obtiene un usuario |
-| PUT | `/api/usuarios/{id}` | Dueño o ADMIN | Actualiza un usuario; rol y estado solo ADMIN |
+| PUT | `/api/usuarios/{id}` | Dueño o ADMIN | Actualiza un usuario; rol y estado solo ADMIN. Para cambiar la propia clave se exige `claveActual` |
 | DELETE | `/api/usuarios/{id}` | Dueño o ADMIN | Elimina un usuario |
 | GET | `/api/roles`, `/api/roles/{id}` | ADMIN | Consulta roles |
 | POST | `/api/roles` | ADMIN | Crea un rol |
