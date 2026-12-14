@@ -6,6 +6,7 @@ import com.foro.usuarios.dto.UsuarioUpdateRequest;
 import com.foro.usuarios.exception.AccesoDenegadoException;
 import com.foro.usuarios.exception.ConflictoException;
 import com.foro.usuarios.exception.RecursoNoEncontradoException;
+import com.foro.usuarios.exception.SolicitudInvalidaException;
 import com.foro.usuarios.model.Rol;
 import com.foro.usuarios.model.Usuario;
 import com.foro.usuarios.repository.RolRepository;
@@ -93,7 +94,8 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         usuario.setCorreo(datos.correo());
         usuario.setNombreCompleto(datos.nombreCompleto());
-        if (datos.clave() != null) {
+        if (datos.clave() != null && !datos.clave().isBlank()) {
+            validarClaveActual(usuario, datos.claveActual(), solicitante);
             usuario.setClaveHash(passwordEncoder.encode(datos.clave()));
         }
         if (datos.rolId() != null) {
@@ -117,6 +119,18 @@ public class UsuarioServiceImpl implements UsuarioService {
                 id, usuario.getNombreUsuario(), solicitante.getSubject());
     }
 
+    // Quien cambia su propia clave debe confirmar la actual; un ADMIN que edita a otro usuario no la necesita
+    private void validarClaveActual(Usuario usuario, String claveActual, Jwt solicitante) {
+        boolean esSuPropiaCuenta = usuario.getId().equals(idSolicitante(solicitante));
+        if (!esSuPropiaCuenta) {
+            return;
+        }
+        if (claveActual == null || !passwordEncoder.matches(claveActual, usuario.getClaveHash())) {
+            log.warn("Cambio de clave rechazado: id={}, la clave actual no coincide", usuario.getId());
+            throw new SolicitudInvalidaException("La clave actual no es correcta");
+        }
+    }
+
     private Usuario buscarUsuario(Long id) {
         return usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario con id " + id));
@@ -136,9 +150,12 @@ public class UsuarioServiceImpl implements UsuarioService {
         return solicitante != null && ROL_ADMIN.equals(solicitante.getClaimAsString("rol"));
     }
 
+    private Long idSolicitante(Jwt solicitante) {
+        return ((Number) solicitante.getClaim("uid")).longValue();
+    }
+
     private void validarDuenoOAdmin(Long id, Jwt solicitante) {
-        Long idSolicitante = ((Number) solicitante.getClaim("uid")).longValue();
-        if (!id.equals(idSolicitante) && !esAdmin(solicitante)) {
+        if (!id.equals(idSolicitante(solicitante)) && !esAdmin(solicitante)) {
             throw new AccesoDenegadoException("Solo puedes operar sobre tu propia cuenta");
         }
     }
