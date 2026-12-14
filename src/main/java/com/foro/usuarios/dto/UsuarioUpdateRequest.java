@@ -20,5 +20,8 @@ public record UsuarioUpdateRequest(
 
         // Opcionales: solo un ADMIN puede cambiarlos
         Long rolId,
-        Boolean activo) {
+        Boolean activo,
+
+        // Obligatoria solo cuando el usuario cambia su propia clave
+        String claveActual) {
 }
