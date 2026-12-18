@@ -28,6 +28,10 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<jacoco.version>0.8.13</jacoco.version>
+		<!-- SonarQube Cloud lee el reporte de JaCoCo y omite las mismas clases sin logica excluidas abajo -->
+		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+		<sonar.coverage.exclusions>**/MsUsuariosApplication.java,**/dto/*Request.java,**/dto/LoginResponse.java,**/dto/MensajeResponse.java,**/dto/RecuperarResponse.java,**/model/Rol.java</sonar.coverage.exclusions>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -114,6 +118,45 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<configuration>
+					<!--
+						Exclusiones de la medicion de cobertura. Solo se dejan fuera clases sin logica:
+						- MsUsuariosApplication: solo contiene el main que arranca Spring.
+						- dto/*Request, LoginResponse, MensajeResponse y RecuperarResponse: records con datos y
+						  anotaciones de validacion, sin metodos propios.
+						- model/Rol: entidad con getters y setters generados por Lombok.
+						Servicios, controladores, configuracion de seguridad y JWT, ErrorResponse, UsuarioResponse,
+						las entidades con logica y el manejador global de errores si se miden.
+					-->
+					<excludes>
+						<exclude>**/MsUsuariosApplication.class</exclude>
+						<exclude>**/dto/*Request.class</exclude>
+						<exclude>**/dto/LoginResponse.class</exclude>
+						<exclude>**/dto/MensajeResponse.class</exclude>
+						<exclude>**/dto/RecuperarResponse.class</exclude>
+						<exclude>**/model/Rol.class</exclude>
+					</excludes>
+				</configuration>
+				<executions>
+					<execution>
+						<id>preparar-agente</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>reporte-cobertura</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
