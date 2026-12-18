@@ -2,11 +2,11 @@ name: SonarQube
 
 # Ejecuta las pruebas unitarias con cobertura (JaCoCo) y luego el análisis de calidad en SonarQube Cloud.
 # Si las pruebas fallan o no pasa el quality gate, el pipeline falla.
+# El plan gratuito de SonarQube Cloud solo permite el quality gate de la rama principal,
+# por eso el análisis corre al integrar en main (o a mano desde Actions).
 on:
   push:
-    branches: [main, develop]
-  pull_request:
-    types: [opened, synchronize, reopened]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
